@@ -211,18 +211,20 @@ class PermutationImportance(BaseEstimator, MetaEstimatorMixin):
 
     def _cv_scores_importances(self, X, y, groups=None, **fit_params):
         assert self.cv is not None
-        cv = check_cv(self.cv, y, is_classifier(self.estimator))
+        cv = check_cv(self.cv, y, classifier=is_classifier(self.estimator))
         feature_importances = []  # type: List
         base_scores = []  # type: List[float]
         weights = fit_params.pop('sample_weight', None)
+        weights = getattr(weights, 'iloc', weights)
+        targets = getattr(y, 'iloc', y)
         fold_fit_params = fit_params.copy()
         for train, test in cv.split(X, y, groups):
             if weights is not None:
                 fold_fit_params['sample_weight'] = weights[train]
-            est = clone(self.estimator).fit(X[train], y[train], **fold_fit_params)
+            est = clone(self.estimator).fit(X[train], targets[train], **fold_fit_params)
             score_func = partial(self.scorer_, est)
             _base_score, _importances = self._get_score_importances(
-                score_func, X[test], y[test])
+                score_func, X[test], targets[test])
             base_scores.extend([_base_score] * len(_importances))
             feature_importances.extend(_importances)
         return base_scores, feature_importances
