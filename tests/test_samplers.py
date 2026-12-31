@@ -40,6 +40,15 @@ def test_masking_text_sampler_bow():
     assert 'foo  bar baz' not in samples
 
 
+def test_masking_text_sampler_counts():
+    sampler = MaskingTextSamplers(
+        [{}, {}, {}], weights=[0.25, 0.0, 0.75], random_state=42)
+    assert sampler._sampler_n_samples(10) == [
+        (sampler.samplers[0], 3),
+        (sampler.samplers[2], 7),
+    ]
+
+
 def test_masking_text_sampler_union():
     sampler = MaskingTextSamplers([
         dict(bow=False),
