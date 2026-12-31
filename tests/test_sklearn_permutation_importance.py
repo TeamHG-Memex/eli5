@@ -7,7 +7,7 @@ from sklearn.ensemble import RandomForestRegressor, RandomForestClassifier
 from sklearn.model_selection import train_test_split, cross_val_score
 from sklearn.pipeline import make_pipeline
 from sklearn.feature_selection import SelectFromModel
-from sklearn.linear_model import LogisticRegression
+from sklearn.linear_model import LinearRegression, LogisticRegression
 
 import eli5
 from eli5.sklearn import PermutationImportance
@@ -176,6 +176,30 @@ def test_pandas_xgboost_support(iris_train):
     est.fit(X, y)
     # we expect no exception to be raised here when using xgboost with pd.DataFrame
     perm = PermutationImportance(est).fit(X, y) 
+
+
+@pytest.mark.parametrize('indexed', ['target', 'weights', 'frame'])
+def test_cv_positional_indexing(indexed):
+    pd = pytest.importorskip('pandas')
+    X = np.arange(12).reshape(-1, 1)
+    y = X[:, 0] ** 2
+    weights = np.arange(1, 13)
+
+    def fit(target, sample_weight):
+        return PermutationImportance(
+            LinearRegression(), cv=3, n_iter=2, random_state=42
+        ).fit(X, target, sample_weight=sample_weight)
+
+    expected = fit(y, weights)
+    if indexed == 'target':
+        y = pd.Series(y, index=np.roll(np.arange(len(y)), 3))
+    elif indexed == 'weights':
+        weights = pd.Series(weights, index=np.arange(100, 112))
+    else:
+        y = pd.DataFrame({'target': y}, index=np.arange(100, 112))
+    actual = fit(y, weights)
+    np.testing.assert_allclose(actual.scores_, expected.scores_)
+    np.testing.assert_allclose(actual.results_, expected.results_)
 
 
 def test_cv_sample_weight(iris_train):
