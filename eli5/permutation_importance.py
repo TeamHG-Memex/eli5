@@ -25,6 +25,8 @@ def iter_shuffled(X, columns_to_shuffle=None, pre_shuffle=False,
     if you want to use multiple of them at the same time, make copies.
 
     ``columns_to_shuffle`` is a sequence of column numbers to shuffle.
+    For grouped columns, e.g. ``[[0, 2], [1]]``, each group shares one
+    row permutation, preserving relationships within the group.
     By default, all columns are shuffled once, i.e. columns_to_shuffle
     is ``range(X.shape[1])``.
 
@@ -47,7 +49,10 @@ def iter_shuffled(X, columns_to_shuffle=None, pre_shuffle=False,
         if pre_shuffle:
             X_res[:, columns] = X_shuffled[:, columns]
         else:
-            rng.shuffle(X_res[:, columns])
+            values = X_res[:, columns]
+            rng.shuffle(values)
+            # Advanced indexing returns a copy for a group of columns.
+            X_res[:, columns] = values
         yield X_res
         X_res[:, columns] = X[:, columns]
 

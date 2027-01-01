@@ -20,6 +20,19 @@ def test_iter_shuffled_mean_preserved():
     assert_column_mean_unchanged(X, columns_to_shuffle=[1], pre_shuffle=True)
 
 
+def test_iter_shuffled_column_groups():
+    X = np.arange(30).reshape(10, 3)
+    original = X.copy()
+    columns = [[0, 2], [1]]
+    rng = np.random.RandomState(42)
+    for group, shuffled in zip(columns, iter_shuffled(
+            X, columns_to_shuffle=columns, random_state=42)):
+        expected = original.copy()
+        expected[:, group] = original[rng.permutation(len(X))][:, group]
+        np.testing.assert_array_equal(shuffled, expected)
+    np.testing.assert_array_equal(X, original)
+
+
 def test_iter_shuffled_columns():
     X = np.arange(10 * 5).reshape(10, 5)
 
